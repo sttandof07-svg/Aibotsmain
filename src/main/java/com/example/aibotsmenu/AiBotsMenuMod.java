@@ -70,7 +70,6 @@ public class AiBotsMenuMod {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
         ENTITIES.register(bus);
         bus.addListener(this::onAttributes);
-        bus.addListener(ClientEvents::onRegisterKeys);
 
         CHANNEL.registerMessage(0, MenuActionPacket.class, MenuActionPacket::encode, MenuActionPacket::decode, MenuActionPacket::handle);
         MinecraftForge.EVENT_BUS.register(this);
