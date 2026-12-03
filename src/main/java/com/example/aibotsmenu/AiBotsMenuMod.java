@@ -73,7 +73,9 @@ public class AiBotsMenuMod {
 
         CHANNEL.registerMessage(0, MenuActionPacket.class, MenuActionPacket::encode, MenuActionPacket::decode, MenuActionPacket::handle);
         MinecraftForge.EVENT_BUS.register(this);
-        MinecraftForge.EVENT_BUS.register(ClientEvents.class);
+       DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> {
+    MinecraftForge.EVENT_BUS.register(ClientEvents.class);
+});
     }
 
     private void onAttributes(EntityAttributeCreationEvent event) {
