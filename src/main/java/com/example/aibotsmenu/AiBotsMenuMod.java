@@ -281,7 +281,7 @@ public class AiBotsMenuMod {
         }
     }
 
-    @Mod.EventBusSubscriber(modid = MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+  @Mod.EventBusSubscriber(modid = MOD_ID, value = Dist.CLIENT)
     public static class ClientEvents {
         public static final KeyMapping OPEN_MENU_KEY = new KeyMapping(
                 "key.aibotsmenu.open",
