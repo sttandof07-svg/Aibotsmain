@@ -1,4 +1,5 @@
 package com.example.aibotsmenu;
+
 import net.minecraft.world.phys.AABB;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
@@ -24,8 +25,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.common.MinecraftForge;
@@ -40,6 +41,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
+
 import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
@@ -48,6 +50,7 @@ import java.util.function.Supplier;
 
 @Mod(AiBotsMenuMod.MOD_ID)
 public class AiBotsMenuMod {
+
     public static final String MOD_ID = "aibotsmenu";
     private static final String PROTOCOL = "1";
 
@@ -69,14 +72,19 @@ public class AiBotsMenuMod {
 
     public AiBotsMenuMod() {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
+
         ENTITIES.register(bus);
         bus.addListener(this::onAttributes);
 
-        CHANNEL.registerMessage(0, MenuActionPacket.class, MenuActionPacket::encode, MenuActionPacket::decode, MenuActionPacket::handle);
+        CHANNEL.registerMessage(
+                0,
+                MenuActionPacket.class,
+                MenuActionPacket::encode,
+                MenuActionPacket::decode,
+                MenuActionPacket::handle
+        );
+
         MinecraftForge.EVENT_BUS.register(this);
-       DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> {
-    MinecraftForge.EVENT_BUS.register(ClientEvents.class);
-});
     }
 
     private void onAttributes(EntityAttributeCreationEvent event) {
@@ -95,14 +103,14 @@ public class AiBotsMenuMod {
             this.title = title;
             this.speedMult = speedMult;
         }
-
-        public Style next() {
+[03.12.2026 14:26] Сачель: public Style next() {
             Style[] all = values();
             return all[(this.ordinal() + 1) % all.length];
         }
     }
 
     public static class FreeBotEntity extends PathfinderMob {
+
         private Style style = Style.FREE;
         private Vec3 goalPos = null;
         private int moveTimer = 0;
@@ -110,8 +118,11 @@ public class AiBotsMenuMod {
 
         public FreeBotEntity(EntityType<? extends PathfinderMob> type, Level level) {
             super(type, level);
+
             if (!level.isClientSide) {
-                this.setCustomName(Component.literal("Bot_" + ThreadLocalRandom.current().nextInt(10, 99)));
+                this.setCustomName(Component.literal(
+                        "Bot_" + ThreadLocalRandom.current().nextInt(10, 99)
+                ));
                 this.setCustomNameVisible(true);
             }
         }
@@ -134,6 +145,7 @@ public class AiBotsMenuMod {
         @Override
         public void tick() {
             super.tick();
+
             if (this.level().isClientSide) return;
 
             if (pauseTimer > 0) {
@@ -142,52 +154,92 @@ public class AiBotsMenuMod {
                 return;
             }
 
-            if (moveTimer <= 0 || goalPos == null || this.position().distanceTo(goalPos) < 2.0D) {
+            if (moveTimer <= 0  goalPos == null 
+                    this.position().distanceTo(goalPos) < 2.0D) {
+
                 if (ThreadLocalRandom.current().nextInt(5) == 0) {
                     pauseTimer = 15 + ThreadLocalRandom.current().nextInt(25);
                     return;
                 }
+
                 goalPos = pickNextSpot();
                 moveTimer = 30 + ThreadLocalRandom.current().nextInt(40);
+
             } else {
                 moveTimer--;
             }
 
             Vec3 look = this.getLookAngle().normalize();
-            BlockPos ahead = BlockPos.containing(this.getX() + look.x * 1.2D, this.getY(), this.getZ() + look.z * 1.2D);
+
+            BlockPos ahead = BlockPos.containing(
+                    this.getX() + look.x * 1.2D,
+                    this.getY(),
+                    this.getZ() + look.z * 1.2D
+            );
+
             if (isUnsafe(ahead)) {
                 this.getNavigation().stop();
                 goalPos = pickNextSpot();
                 return;
             }
 
-            double speed = this.getAttributeValue(Attributes.MOVEMENT_SPEED) * style.speedMult;
-            this.getNavigation().moveTo(goalPos.x, goalPos.y, goalPos.z, speed);
+            double speed = this.getAttributeValue(Attributes.MOVEMENT_SPEED)
+                    * style.speedMult;
+
+            this.getNavigation().moveTo(
+                    goalPos.x,
+                    goalPos.y,
+                    goalPos.z,
+                    speed
+            );
 
             double dx = goalPos.x - this.getX();
             double dz = goalPos.z - this.getZ();
-            float targetYaw = (float) (Mth.atan2(dz, dx) * (180.0D / Math.PI)) - 90.0F;
-            float smoothed = this.getYRot() + Mth.clamp(Mth.wrapDegrees(targetYaw - this.getYRot()), -15.0F, 15.0F);
+
+            float targetYaw = (float) (
+                    Mth.atan2(dz, dx) * (180.0D / Math.PI)
+            ) - 90.0F;
+
+            float smoothed = this.getYRot() +
+                    Mth.clamp(
+                            Mth.wrapDegrees(targetYaw - this.getYRot()),
+                            -15.0F,
+                            15.0F
+                    );
+
             this.setYRot(smoothed);
             this.yHeadRot = smoothed;
         }
 
         private Vec3 pickNextSpot() {
             LivingEntity visibleTarget = findVisibleLiving();
+
             if (visibleTarget != null && style == Style.AGGRESSIVE) {
                 return visibleTarget.position();
             }
+
             for (int i = 0; i < 6; i++) {
-                double ang = ThreadLocalRandom.current().nextDouble() * Math.PI * 2.0D;
-                double dist = 5.0D + ThreadLocalRandom.current().nextDouble() * 10.0D;
+                double ang = ThreadLocalRandom.current().nextDouble()
+                        * Math.PI * 2.0D;
+
+                double dist = 5.0D +
+                        ThreadLocalRandom.current().nextDouble() * 10.0D;
+
                 int x = Mth.floor(this.getX() + Math.cos(ang) * dist);
                 int z = Mth.floor(this.getZ() + Math.sin(ang) * dist);
-                int y = this.level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+[03.12.2026 14:26] Сачель: int y = this.level().getHeight(
+                        net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                        x,
+                        z
+                );
+
                 BlockPos pos = new BlockPos(x, y, z);
+
                 if (!isUnsafe(pos)) {
                     return Vec3.atBottomCenterOf(pos);
                 }
             }
+
             return this.position();
         }
 
@@ -195,8 +247,11 @@ public class AiBotsMenuMod {
             List<LivingEntity> list = this.level().getEntitiesOfClass(
                     LivingEntity.class,
                     this.getBoundingBox().inflate(16.0D),
-                    e -> e != this && e.isAlive() && !(e instanceof FreeBotEntity) && !(e instanceof Player)
+                    e -> e != this && e.isAlive()
+                            && !(e instanceof FreeBotEntity)
+                            && !(e instanceof Player)
             );
+
             for (LivingEntity e : list) {
                 HitResult hit = this.level().clip(new ClipContext(
                         this.getEyePosition(),
@@ -205,29 +260,39 @@ public class AiBotsMenuMod {
                         ClipContext.Fluid.NONE,
                         this
                 ));
+
                 if (hit.getType() == HitResult.Type.MISS) {
                     return e;
                 }
             }
+
             return null;
         }
 
         private boolean isUnsafe(BlockPos pos) {
             int airCount = 0;
+
             for (int i = 0; i <= 4; i++) {
                 BlockPos p = pos.below(i);
                 BlockState st = this.level().getBlockState(p);
-                if (st.getFluidState().is(net.minecraft.tags.FluidTags.LAVA)) return true;
+
+                if (st.getFluidState().is(net.minecraft.tags.FluidTags.LAVA)) {
+                    return true;
+                }
+
                 if (!st.getCollisionShape(this.level(), p).isEmpty()) {
                     return airCount > 3;
                 }
+
                 airCount++;
             }
+
             return true;
         }
     }
 
     public static class MenuActionPacket {
+
         private final int mode;
         private final int amount;
 
@@ -245,44 +310,79 @@ public class AiBotsMenuMod {
             return new MenuActionPacket(buf.readInt(), buf.readInt());
         }
 
-        public static void handle(MenuActionPacket msg, Supplier<NetworkEvent.Context> ctx) {
+        public static void handle(
+                MenuActionPacket msg,
+                Supplier<NetworkEvent.Context> ctx
+        ) {
             ctx.get().enqueueWork(() -> {
                 ServerPlayer player = ctx.get().getSender();
+
                 if (player == null) return;
+
                 ServerLevel level = player.serverLevel();
                 AABB area = player.getBoundingBox().inflate(64.0D);
 
                 if (msg.mode == 1) {
                     for (int i = 0; i < msg.amount; i++) {
                         FreeBotEntity bot = FREE_BOT.get().create(level);
+
                         if (bot != null) {
-                            bot.moveTo(player.getX() + (i % 3) * 1.5D, player.getY(), player.getZ() + (i / 3) * 1.5D, 0, 0);
+                            bot.moveTo(
+                                    player.getX() + (i % 3) * 1.5D,
+                                    player.getY(),
+                                    player.getZ() + (i / 3) * 1.5D,
+                                    0,
+                                    0
+                            );
+
                             level.addFreshEntity(bot);
                         }
                     }
-                    player.sendSystemMessage(Component.literal("Заспавнено ботів: " + msg.amount));
+
+                    player.sendSystemMessage(Component.literal(
+                            "Заспавнено ботів: " + msg.amount
+                    ));
+
                 } else if (msg.mode == 2) {
-                    List<FreeBotEntity> bots = level.getEntitiesOfClass(FreeBotEntity.class, area);
+                    List<FreeBotEntity> bots =
+                            level.getEntitiesOfClass(FreeBotEntity.class, area);
+
                     Style next = Style.FREE;
-                    for (FreeBotEntity b : bots) {
+[03.12.2026 14:26] Сачель: for (FreeBotEntity b : bots) {
                         next = b.getStyle().next();
                         b.setStyle(next);
                     }
-                    player.sendSystemMessage(Component.literal("Режим ботів поруч: " + next.title));
+
+                    player.sendSystemMessage(Component.literal(
+                            "Режим ботів поруч: " + next.title
+                    ));
+
                 } else if (msg.mode == 3) {
-                    List<FreeBotEntity> bots = level.getEntitiesOfClass(FreeBotEntity.class, area);
+                    List<FreeBotEntity> bots =
+                            level.getEntitiesOfClass(FreeBotEntity.class, area);
+
                     for (FreeBotEntity b : bots) {
                         b.discard();
                     }
-                    player.sendSystemMessage(Component.literal("Прибрано ботів поруч: " + bots.size()));
+
+                    player.sendSystemMessage(Component.literal(
+                            "Прибрано ботів поруч: " + bots.size()
+                    ));
                 }
             });
+
             ctx.get().setPacketHandled(true);
         }
     }
 
-  @Mod.EventBusSubscriber(modid = MOD_ID, value = Dist.CLIENT)
+    // Реєстрація клавіші: MOD event bus
+    @Mod.EventBusSubscriber(
+            modid = MOD_ID,
+            bus = Mod.EventBusSubscriber.Bus.MOD,
+            value = Dist.CLIENT
+    )
     public static class ClientEvents {
+
         public static final KeyMapping OPEN_MENU_KEY = new KeyMapping(
                 "key.aibotsmenu.open",
                 InputConstants.Type.KEYSYM,
@@ -290,20 +390,33 @@ public class AiBotsMenuMod {
                 "key.categories.misc"
         );
 
+        @SubscribeEvent
         public static void onRegisterKeys(RegisterKeyMappingsEvent event) {
             event.register(OPEN_MENU_KEY);
         }
+    }
+
+    // Обробка натискання: FORGE event bus
+    @Mod.EventBusSubscriber(
+            modid = MOD_ID,
+            bus = Mod.EventBusSubscriber.Bus.FORGE,
+            value = Dist.CLIENT
+    )
+    public static class ForgeClientEvents {
 
         @SubscribeEvent
         public static void onKeyInput(InputEvent.Key event) {
             Minecraft mc = Minecraft.getInstance();
-            if (mc.player != null && mc.screen == null && OPEN_MENU_KEY.consumeClick()) {
+
+            if (mc.player != null && mc.screen == null
+                    && ClientEvents.OPEN_MENU_KEY.consumeClick()) {
                 mc.setScreen(new BotMenuScreen());
             }
         }
     }
 
     public static class BotMenuScreen extends Screen {
+
         private int spawnCount = 5;
 
         protected BotMenuScreen() {
@@ -315,30 +428,50 @@ public class AiBotsMenuMod {
             int cx = this.width / 2;
             int cy = this.height / 2;
 
-            addRenderableWidget(Button.builder(Component.literal("Кількість: " + spawnCount), btn -> {
-                spawnCount = (spawnCount >= 20) ? 1 : spawnCount + 4;
-                btn.setMessage(Component.literal("Кількість: " + spawnCount));
-            }).bounds(cx - 100, cy - 50, 200, 20).build());
+            addRenderableWidget(Button.builder(
+                    Component.literal("Кількість: " + spawnCount),
+                    btn -> {
+                        spawnCount = (spawnCount >= 20) ? 1 : spawnCount + 4;
+                        btn.setMessage(Component.literal(
+                                "Кількість: " + spawnCount
+                        ));
+                    }
+            ).bounds(cx - 100, cy - 50, 200, 20).build());
 
-            addRenderableWidget(Button.builder(Component.literal("Заспавнити ботів"), btn -> {
-                CHANNEL.sendToServer(new MenuActionPacket(1, spawnCount));
-                this.onClose();
-            }).bounds(cx - 100, cy - 24, 200, 20).build());
+            addRenderableWidget(Button.builder(
+                    Component.literal("Заспавнити ботів"),
+                    btn -> {
+                        CHANNEL.sendToServer(
+                                new MenuActionPacket(1, spawnCount)
+                        );
+                        this.onClose();
+                    }
+            ).bounds(cx - 100, cy - 24, 200, 20).build());
 
-            addRenderableWidget(Button.builder(Component.literal("Перемкнути стиль (Вільний/Агресивний/Обережний)"), btn -> {
-                CHANNEL.sendToServer(new MenuActionPacket(2, 0));
-            }).bounds(cx - 100, cy + 2, 200, 20).build());
+            addRenderableWidget(Button.builder(
+                    Component.literal(
+                            "Перемкнути стиль (Вільний/Агресивний/Обережний)"
+                    ),
+                    btn -> {
+                        CHANNEL.sendToServer(
+                                new MenuActionPacket(2, 0)
+                        );
+                    }
+            ).bounds(cx - 100, cy + 2, 200, 20).build());
 
-            addRenderableWidget(Button.builder(Component.literal("Прибрати ботів поруч"), btn -> {
-                CHANNEL.sendToServer(new MenuActionPacket(3, 0));
-                this.onClose();
-            }).bounds(cx - 100, cy + 28, 200, 20).build());
+            addRenderableWidget(Button.builder(
+                    Component.literal("Прибрати ботів поруч"),
+                    btn -> {
+                        CHANNEL.sendToServer(
+                                new MenuActionPacket(3, 0)
+                        );
+                        this.onClose();
+                    }
+            ).bounds(cx - 100, cy + 28, 200, 20).build());
         }
-
-        @Override
+[03.12.2026 14:26] Сачель: @Override
         public boolean isPauseScreen() {
             return false;
         }
     }
-      }
-          
+}
